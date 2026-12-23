@@ -100,7 +100,7 @@ Two options, in priority order:
 Open **Tools → Cloud Coding** (or go to `/cloud-coding`), then the
 **Connection** tab:
 
-- **Repository:** `owner/name`, e.g. `nuris12islam/odysseus`.
+- **Repository:** `owner/name`, e.g. `nur12islam/odysseus`.
 - **Base branch:** branch that PRs target, e.g. `dev` for a review-before-merge
   workflow. Tasks create `odysseus/cloud-*` branches from this branch and open
   PRs against it.

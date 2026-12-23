@@ -928,7 +928,7 @@ function _renderConnectionTab() {
       <form id="cc-conn-form" class="cc-form" novalidate autocomplete="off">
         <label class="task-form-label" for="cc-conn-repo">Repository</label>
         <input id="cc-conn-repo" class="task-form-input" type="text" placeholder="owner/repository" value="${_esc(c.repository || '')}" autocomplete="off" spellcheck="false" required>
-        <div class="cc-form-hint">GitHub <code>owner/name</code> slug, for example <code>nuris12islam/odysseus</code>.</div>
+        <div class="cc-form-hint">GitHub <code>owner/name</code> slug, for example <code>nur12islam/odysseus</code>.</div>
         <label class="task-form-label" for="cc-conn-branch">Base branch</label>
         <input id="cc-conn-branch" class="task-form-input" type="text" placeholder="main" value="${_esc(c.base_branch || 'main')}" autocomplete="off" spellcheck="false" required>
         <div class="cc-form-hint">Tasks branch from this branch and open PRs against it. Use a protected or non-production branch such as <code>dev</code> to review before merging.</div>
