@@ -441,8 +441,19 @@ Key settings:
 | `ODYSSEUS_EMAIL_COMPOSE_UPLOAD_MAX_BYTES` | `26214400` | Email compose attachment cap in bytes (25 MB). |
 | `ODYSSEUS_STT_MAX_AUDIO_BYTES` | `26214400` | Speech-to-text audio cap in bytes (25 MB). |
 | `ODYSSEUS_ICS_MAX_BYTES` | `10485760` | Calendar `.ics` import cap in bytes (10 MB). |
+| `GITHUB_TOKEN` | -- | Optional GitHub token fallback for [Cloud Coding](cloud_coding.md) when no token is saved in the app. |
+| `ODYSSEUS_CLOUD_CODING_KEEP_WORKSPACES` | unset | Set to `1` to keep Cloud Coding task workspaces after completion for debugging. |
 
 All upload-limit vars are validated (must be a positive integer) and optional; an invalid value fails fast at startup.
+
+### Cloud Coding (GitHub task → PR)
+
+Cloud Coding is an admin-only workflow that clones a connected GitHub repository,
+runs the coding agent with a restricted code-tool allowlist, pushes a new branch,
+and opens a pull request for you to review and merge. It requires a GitHub token
+(saved encrypted in the UI or supplied via `GITHUB_TOKEN`) and, on ephemeral hosts
+such as Render, a persistent disk for `ODYSSEUS_DATA_DIR` (database, `.app_key`,
+and workspaces). See the full guide: [Cloud Coding](cloud_coding.md).
 
 ### Built-in MCP servers (optional setup)
 

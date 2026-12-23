@@ -1737,6 +1737,76 @@ class Integration(TimestampMixin, Base):
     enabled = Column(Boolean, default=True)
 
 
+class CloudCodingConnection(TimestampMixin, Base):
+    """Owner-scoped GitHub connection used by the Cloud Coding tool.
+
+    A single connection per owner points at the repository new tasks clone.
+    The PAT is stored through EncryptedText; when ``token`` is NULL the backend
+    falls back to the GITHUB_TOKEN environment variable. Plaintext tokens are
+    never returned by the API or written to git config.
+    """
+    __tablename__ = "cloud_coding_connections"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=True, index=True)
+    repository = Column(String, nullable=False)          # canonical "owner/repo"
+    base_branch = Column(String, nullable=False, default="main")
+    github_login = Column(String, nullable=True)
+    token = Column(EncryptedText, nullable=True)
+
+
+class CloudCodingTask(TimestampMixin, Base):
+    """One GitHub task -> agent branch -> pull request run."""
+    __tablename__ = "cloud_coding_tasks"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=True, index=True)
+    title = Column(String, nullable=False)
+    prompt = Column(Text, nullable=False)
+    repository = Column(String, nullable=False)
+    base_branch = Column(String, nullable=False, default="main")
+    branch_name = Column(String, nullable=False, index=True)
+    # queued | running | succeeded | failed | cancelled | aborted
+    status = Column(String, nullable=False, default="queued", index=True)
+    max_steps = Column(Integer, nullable=True)
+    model = Column(String, nullable=True)
+    rounds = Column(Integer, nullable=True)
+    tool_calls = Column(Integer, nullable=True)
+    result = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    pr_url = Column(String, nullable=True)
+    pr_number = Column(Integer, nullable=True)
+    commit_sha = Column(String, nullable=True)
+    changed_files = Column(JSON, nullable=True)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_cloud_coding_tasks_owner_created", "owner", "created_at"),
+        Index("ix_cloud_coding_tasks_owner_status", "owner", "status"),
+    )
+
+
+class CloudCodingTaskEvent(Base):
+    """Append-only progress/event log polled by the Cloud Coding UI."""
+    __tablename__ = "cloud_coding_task_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    task_id = Column(
+        String,
+        ForeignKey("cloud_coding_tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    type = Column(String, nullable=False)
+    data = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=utcnow_naive, nullable=False)
+
+    __table_args__ = (
+        Index("ix_cloud_coding_task_events_task_id_id", "task_id", "id"),
+    )
+
+
 
 
 
