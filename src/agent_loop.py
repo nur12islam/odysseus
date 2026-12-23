@@ -2847,10 +2847,16 @@ async def stream_agent_loop(
         if "email" in (_intent.get("domains") or set()):
             _relevant_tools.add("ui_control")
         if "web" in (_intent.get("domains") or set()):
-            _relevant_tools.update({"web_search", "web_fetch"})
-            _removed_web_blocks = sorted({"web_search", "web_fetch"} & disabled_tools)
+            _web_tools = {"web_search", "web_fetch"}
+            # A tool_policy is a hard caller-side deny: never re-enable tools it
+            # blocks just because the prompt looks like a web lookup (e.g. the
+            # Cloud Coding sandbox, whose agent may only touch its workspace).
+            if tool_policy:
+                _web_tools = {t for t in _web_tools if not tool_policy.blocks(t)}
+            _relevant_tools.update(_web_tools)
+            _removed_web_blocks = sorted(_web_tools & disabled_tools)
             if _removed_web_blocks:
-                disabled_tools.difference_update({"web_search", "web_fetch"})
+                disabled_tools.difference_update(_web_tools)
                 logger.info(
                     "[agent-intent] web turn forced search tools enabled; removed disabled=%s",
                     _removed_web_blocks,

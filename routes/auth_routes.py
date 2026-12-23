@@ -178,6 +178,15 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         token = request.cookies.get(SESSION_COOKIE)
         result = auth_manager.status(token)
         result["signup_enabled"] = auth_manager.signup_enabled
+        # Cloud Coding is admin-only (same gate its API routes enforce).
+        # Expose the boolean so the frontend can hide the entry points for
+        # non-admin accounts; this reveals nothing about other users.
+        try:
+            from src.auth_helpers import get_current_user as _request_user
+            from src.tool_security import owner_is_admin_or_single_user
+            result["cloud_coding_allowed"] = owner_is_admin_or_single_user(_request_user(request))
+        except Exception:
+            result["cloud_coding_allowed"] = False
         # Include the caller's effective privileges so the frontend can
         # hide / dim UI controls the user isn't allowed to use. Admins get
         # ADMIN_PRIVILEGES (everything on), regular users get their stored

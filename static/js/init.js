@@ -32,6 +32,10 @@ window.addEventListener('pageshow', clearFreshComposerRestore);
     const res = await fetch('/api/auth/status', { credentials: 'same-origin' });
     if (!res.ok) return;
     const data = await res.json().catch(() => ({}));
+    // Cloud Coding is admin-only (backend enforces the same gate). Toggle a
+    // body class so CSS keeps the tool buttons hidden for non-admin users,
+    // even if a shared UI-visibility setting tries to re-show them.
+    document.body.classList.toggle('cc-authorized', !!(data && data.cloud_coding_allowed));
     const liveUser = (data && data.username) || '';
     if (!liveUser) return;
     const KEY = 'odysseus-auth-user';

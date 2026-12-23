@@ -23,6 +23,7 @@ import voiceRecorderModule from './js/voiceRecorder.js';
 import censorModule from './js/censor.js';
 import galleryModule from './js/gallery.js';
 import tasksModule from './js/tasks.js?v=20260630tasksactivity';
+import cloudCodingModule from './js/cloudCoding.js';
 import calendarModule from './js/calendar.js';
 import notesModule from './js/notes.js';
 import adminModule from './js/admin.js';
@@ -171,6 +172,7 @@ function initRailHoverLabels() {
     'rail-memory': 'Brain',
     'rail-notes': 'Notes',
     'rail-tasks': 'Tasks',
+    'rail-cloud-coding': 'Cloud Coding',
     'rail-theme': 'Theme',
     'rail-settings': 'Settings',
   };
@@ -732,7 +734,7 @@ function initializeEventListeners() {
       };
 
       // Dynamic modals (removed from DOM on close)
-      const dynamicModals = ['library-modal', 'archive-modal', 'doclib-modal', 'gallery-modal', 'tasks-modal', 'email-lib-modal'];
+      const dynamicModals = ['library-modal', 'archive-modal', 'doclib-modal', 'gallery-modal', 'tasks-modal', 'cloud-coding-modal', 'email-lib-modal'];
       for (const id of dynamicModals) {
         const m = document.getElementById(id);
         if (id === 'gallery-modal') {
@@ -780,7 +782,7 @@ function initializeEventListeners() {
     'memory-modal': null,
     'theme-modal': null,
   };
-  const _dynamicModalIds = ['library-modal', 'archive-modal', 'doclib-modal', 'gallery-modal', 'tasks-modal'];
+  const _dynamicModalIds = ['library-modal', 'archive-modal', 'doclib-modal', 'gallery-modal', 'tasks-modal', 'cloud-coding-modal'];
   function dismissModal(modal) {
     if (!modal || modal.classList.contains('hidden')) return;
     if (modal.id === 'gallery-modal') {
@@ -1070,6 +1072,19 @@ function initializeEventListeners() {
     });
   }
 
+  // Cloud Coding tool button (admin-only; hidden by CSS for non-admins)
+  const toolCloudCodingBtn = el('tool-cloud-coding-btn');
+  if (toolCloudCodingBtn) {
+    toolCloudCodingBtn.addEventListener('click', async () => {
+      if (!cloudCodingModule) return;
+      const Modals = await import('./js/modalManager.js');
+      if (!Modals.toggle('cloud-coding-modal')) {
+        if (cloudCodingModule.isCloudCodingOpen()) cloudCodingModule.closeCloudCoding();
+        else cloudCodingModule.openCloudCoding();
+      }
+    });
+  }
+
   // Calendar tool button
   const toolCalendarBtn = el('tool-calendar-btn');
   if (toolCalendarBtn) {
@@ -1222,6 +1237,7 @@ function initializeEventListeners() {
     '/memory':   () => document.getElementById('tool-memory-btn')?.click(),
     '/gallery':  () => document.getElementById('tool-gallery-btn')?.click(),
     '/tasks':    () => document.getElementById('tool-tasks-btn')?.click(),
+    '/cloud-coding': () => document.getElementById('tool-cloud-coding-btn')?.click(),
     '/library':  () => sessionModule && sessionModule.openLibrary && sessionModule.openLibrary(),
   };
   const _opener = _routeOpen[urlPath];
@@ -1311,6 +1327,7 @@ function initializeEventListeners() {
     .then(r => r.json())
     .then(d => {
       window._isAdmin = !!d.is_admin;
+      document.body.classList.toggle('cc-authorized', !!d.cloud_coding_allowed);
       if (d.is_admin && userBarAdmin) userBarAdmin.style.display = '';
       const userBarName = el('user-bar-name');
       const userBarAvatar = el('user-bar-avatar');
@@ -2620,6 +2637,7 @@ function initializeEventListeners() {
     'tool-memory':         '#tool-memory-btn',
     'tool-notes':          '#tool-notes-btn',
     'tool-tasks':          '#tool-tasks-btn',
+    'tool-cloud-coding':   '#tool-cloud-coding-btn',
     'tool-theme':          '#tool-theme-btn',
     'user-bar':            '#user-bar-profile',
     'sidebar-settings-btn':'#user-bar-settings',
@@ -3658,6 +3676,7 @@ function startOdysseusApp() {
     'rail-archive':   'tool-library-btn',
     'rail-gallery':   'tool-gallery-btn',
     'rail-tasks':     'tool-tasks-btn',
+    'rail-cloud-coding': 'tool-cloud-coding-btn',
     'rail-calendar':  'tool-calendar-btn',
     'rail-notes':     'tool-notes-btn',
     'rail-memory':    'tool-memory-btn',

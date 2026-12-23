@@ -758,6 +758,12 @@ set_task_scheduler(task_scheduler)
 from routes.task_routes import setup_task_routes
 app.include_router(setup_task_routes(task_scheduler))
 
+# Cloud Coding (admin-only GitHub task -> branch + pull request)
+from src.cloud_coding import CloudCodingWorker
+cloud_coding_worker = CloudCodingWorker()
+from routes.cloud_coding_routes import setup_cloud_coding_routes
+app.include_router(setup_cloud_coding_routes(cloud_coding_worker))
+
 from routes.assistant_routes import setup_assistant_routes
 app.include_router(setup_assistant_routes(task_scheduler))
 
@@ -1185,6 +1191,11 @@ async def _startup_event():
             "In-process task scheduler disabled (ODYSSEUS_INPROCESS_TASKS=0); "
             "drive task firing externally (e.g. cron)."
         )
+    # Cloud Coding background worker (clone -> agent -> commit -> push -> PR).
+    try:
+        await cloud_coding_worker.start()
+    except Exception as e:
+        logger.warning(f"Cloud Coding worker failed to start: {e}")
     # Periodic null-owner sweep — re-runs the legacy-owner assignment hourly
     # so any data created while auth was disabled / localhost-bypassed gets
     # claimed by the admin instead of staying world-visible (M19).
@@ -1254,6 +1265,11 @@ async def _shutdown_event():
         await task_scheduler.stop()
     except Exception:
         pass
+    # Stop Cloud Coding worker (cancels any active task and marks it aborted)
+    try:
+        await cloud_coding_worker.stop()
+    except Exception as e:
+        logger.warning(f"Cloud Coding worker shutdown error: {e}")
     # Close webhook manager
     try:
         await webhook_manager.close()
