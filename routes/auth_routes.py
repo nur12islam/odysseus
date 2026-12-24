@@ -182,9 +182,14 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         # Expose the boolean so the frontend can hide the entry points for
         # non-admin accounts; this reveals nothing about other users.
         try:
-            from src.auth_helpers import get_current_user as _request_user
             from src.tool_security import owner_is_admin_or_single_user
-            result["cloud_coding_allowed"] = owner_is_admin_or_single_user(_request_user(request))
+            # /api/auth/status is auth-exempt in app.py, so AuthMiddleware never
+            # runs for it and request.state.current_user is NOT populated.
+            # Resolve the user from the validated session token that
+            # auth_manager.status() just checked above.
+            result["cloud_coding_allowed"] = owner_is_admin_or_single_user(
+                result.get("username")
+            )
         except Exception:
             result["cloud_coding_allowed"] = False
         # Include the caller's effective privileges so the frontend can

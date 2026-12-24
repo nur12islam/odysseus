@@ -685,12 +685,28 @@ def test_auth_status_exposes_cloud_coding_allowed(monkeypatch):
     endpoint = _route(router, "/api/auth/status", "GET")
     request = SimpleNamespace(
         cookies={auth_routes.SESSION_COOKIE: "tok"},
-        state=SimpleNamespace(current_user="bob"),
+        # /api/auth/status is auth-exempt, so the middleware never sets
+        # request.state.current_user on this request. The admin flag must be
+        # derived from the validated session token's username (status result).
+        state=SimpleNamespace(),
     )
 
     monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda owner: owner == "bob")
     data = asyncio.run(endpoint(request=request))
     assert data["cloud_coding_allowed"] is True
+
+    # An unauthenticated request (no resolved username) is never allowed.
+    class AnonymousAuth(FakeAuth):
+        def status(self, token):
+            return {"configured": True, "authenticated": False, "username": None, "is_admin": False}
+
+        def get_privileges(self, username):
+            return {}
+
+    anon_router = auth_routes.setup_auth_routes(AnonymousAuth())
+    anon_endpoint = _route(anon_router, "/api/auth/status", "GET")
+    anon_data = asyncio.run(anon_endpoint(request=request))
+    assert anon_data["cloud_coding_allowed"] is False
 
     monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda owner: False)
     data = asyncio.run(endpoint(request=request))
